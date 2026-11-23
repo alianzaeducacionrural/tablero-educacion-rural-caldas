@@ -27,11 +27,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 # Cifras de la última verificación (informativas: si cambian los datos, se muestran como "difiere").
 FOTO = {
-    "mf_filas": 3891, "mf_valor": 3265562729,
+    "mf_filas": 4187, "mf_valor": 3514416268,
     "uc_filas": 816, "uc_valor": 3079415890,
     "consolidado": 6082183577,
     "depto": 5188467255, "comite": 893716322,
-    "beneficiados": 37359, "estudiantes": 2741,
+    "beneficiados": 37668, "estudiantes": 2741,
 }
 
 CONVOCADO = re.compile(r"\s*-\s*convocado\s*-\s*no\s+asisti[oó]\s*$", re.I)
@@ -303,6 +303,15 @@ def leer_metas(path, n_cols, nombres):
     df.columns = nombres
     df = df[df["actividad"].notna()].copy()
     df["actividad"] = df["actividad"].map(limpiar)
+    # Una fórmula rota exportada desde Google Sheets llega como el texto "#ERROR!": se deja en blanco y se avisa
+    # (no se inventa un valor; esa hoja no se sube sin revisarla).
+    for c in nombres:
+        if c in ("proyecto", "proceso", "actividad"):
+            continue
+        rotas = df[c].map(lambda v: isinstance(v, str))
+        if rotas.any():
+            print(f"[AVISO] {Path(path).name}/Gobernación: {int(rotas.sum())} celda(s) de '{c}' con texto en vez de número ({set(df.loc[rotas, c])}); quedan en blanco.")
+            df[c] = pd.to_numeric(df[c], errors="coerce")
     return df
 
 

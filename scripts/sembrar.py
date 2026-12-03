@@ -28,7 +28,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 # Cifras de la última verificación (informativas: si cambian los datos, se muestran como "difiere").
 FOTO = {
     "mf_filas": 4187, "mf_valor": 3514416268,
-    "uc_filas": 816, "uc_valor": 3079415890,
+    "uc_filas": 962, "uc_valor": 3260918938,
     "consolidado": 6082183577,
     "depto": 5188467255, "comite": 893716322,
     "beneficiados": 37668, "estudiantes": 2741,
@@ -343,6 +343,50 @@ def leer_metas_2026(path):
     return salida["Modelos 2026"], salida["U Campo 2026"]
 
 
+def avance_uc_2026(metas, uc):
+    """El avance 2026 de Universidad en el Campo se calcula desde la base (convenio), que cuadra con el informe 3 y
+    va por delante de "Convenios y metas.xlsx". De ese Excel quedan las metas y los aportes."""
+    base = uc[(uc["anio"] == 2026) & (uc["estado"].map(plegar) != "adicional al convenio")]
+    claves = {plegar(a): a for a in metas["actividad"]}
+    nuevos = next(a for a in metas["actividad"] if "estudiantes nuevos" in plegar(a))
+    articulacion = next(a for a in metas["actividad"] if "articulacion" in plegar(a))
+    modulos = "Módulos de Educación Media (recursos reasignados)"
+
+    def destino(actividad):
+        k = plegar(actividad)
+        if k.startswith("modulos") and k.endswith("educacion media"):
+            return modulos
+        if "acompanamiento y asesoria a estudiantes nuevos" in k:
+            return nuevos
+        if k.startswith("encuentro de docentes lideres"):
+            return articulacion
+        k = k.removesuffix(" - en custodia")
+        if k not in claves:
+            raise SystemExit(f"[ERROR] Avance UC 2026: actividad de la base sin meta: {actividad!r}")
+        return claves[k]
+
+    base = base.assign(destino=base["actividad"].map(destino))
+    total = base.groupby("destino")[["cantidad", "valor"]].sum()
+    metas = metas.copy()
+    if modulos in total.index:  # no tenía meta propia: se hizo con recursos reasignados
+        fila = {c: 0 for c in metas.columns} | {"vigencia": 2026, "proceso": "Dotación", "actividad": modulos, "meta": 1}
+        pos = metas.index[metas["proceso"].map(plegar) == "dotacion"].max()
+        metas = pd.concat([metas.loc[:pos], pd.DataFrame([fila]), metas.loc[pos + 1:]], ignore_index=True)
+    for i, r in metas.iterrows():
+        a = r["actividad"]
+        cant, valor = (total.at[a, "cantidad"], total.at[a, "valor"]) if a in total.index else (0, 0)
+        if a == nuevos:  # son tres acompañamientos a las mismas personas: el informe toma el promedio
+            cant /= base.loc[base["destino"] == a, "actividad"].nunique()
+        if a == modulos or r["meta"] == 1:  # actividad global: hecha o no hecha
+            cant = 1 if valor else 0
+        cant, valor = round(float(cant), 2), round(float(valor))
+        falta = max(0.0, r["meta"] - cant)
+        metas.loc[i, ["ejecutado", "valor_ejecutado", "faltante", "valor_faltante"]] = [cant, valor, falta, max(0, round(r["valor_meta"] - valor)) if falta else 0]
+    if abs(metas["valor_ejecutado"].sum() - base["valor"].sum()) > 2:
+        raise SystemExit("[ERROR] Avance UC 2026: las metas no suman lo mismo que la base")
+    return metas
+
+
 def metas_mf_2024():
     """Metas 2024 de Modelos Flexibles, del informe financiero 'Capítulo II' que pasó el equipo (no hay Excel
     fuente para esta vigencia, solo esa captura). "Faltante" viene directo del informe (columna "Pendiente");
@@ -565,7 +609,7 @@ def main():
     metas_mf["proyecto"] = metas_mf["proyecto"].map(limpiar)
     metas_uc["proceso"] = metas_uc["proceso"].map(limpiar)
     metas_uc.insert(0, "vigencia", a.vigencia_metas_uc)
-    metas_uc = pd.concat([metas_uc, metas_uc_26], ignore_index=True)
+    metas_uc = pd.concat([metas_uc, avance_uc_2026(metas_uc_26, uc)], ignore_index=True)
 
     # ---------- salidas ----------
     def fmt(df, dec_cols):

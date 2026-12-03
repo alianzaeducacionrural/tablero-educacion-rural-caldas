@@ -95,7 +95,7 @@ export function Cumplimiento() {
       { clave: 'valorMeta', titulo: 'Valor meta', tipo: 'moneda' as const },
       { clave: 'valorEjecutado', titulo: 'Valor ejecutado', tipo: 'moneda' as const },
       { clave: 'valorFaltante', titulo: 'Valor faltante', tipo: 'moneda' as const },
-      { clave: 'reinversion', titulo: 'Reinversión', tipo: 'moneda' as const },
+      { clave: 'reinversion', titulo: 'Convenio', tipo: 'moneda' as const },
       { clave: 'departamento', titulo: 'Departamento de Caldas', tipo: 'moneda' as const },
       { clave: 'comite', titulo: 'Comité de Cafeteros', tipo: 'moneda' as const },
     ],

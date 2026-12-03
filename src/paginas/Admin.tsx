@@ -222,7 +222,7 @@ const CAMPOS: { k: CampoMeta; servidor: string; t: string; solo?: Programa }[] =
   { k: 'meta', servidor: 'meta', t: 'Meta' },
   { k: 'ejecutado', servidor: 'ejecutado', t: 'Ejecutado' },
   { k: 'adicional', servidor: 'adicional', t: 'Adicional' },
-  { k: 'reinversion', servidor: 'reinversion', t: 'Reinversión', solo: 'uc' },
+  { k: 'reinversion', servidor: 'reinversion', t: 'Convenio', solo: 'uc' },
   { k: 'departamento', servidor: 'departamento', t: 'Departamento', solo: 'uc' },
   { k: 'comite', servidor: 'comite', t: 'Comité', solo: 'uc' },
 ]
